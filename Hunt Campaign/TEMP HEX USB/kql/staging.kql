@@ -1,0 +1,23 @@
+// Purpose: Find creation, modification or rename of paired campaign files and locations.
+// Mapping: Reported TEMP.Hex staging. Source: DeviceFileEvents, not disk inventory.
+// Tuning: Verify package/test provenance. Do not broaden to filename-only matches.
+let Lookback = 30d;
+DeviceFileEvents
+| where Timestamp >= ago(Lookback)
+| where ActionType in ("FileCreated","FileRenamed","FileModified")
+| extend Signal = case(
+    FileName in~ ("wsc.dll","CEFHelper.exe","explorer.exe")
+        and FolderPath matches regex @"(?i)\\RECYCLER\.BIN(?:\\|$)", "Recycler staging",
+    FileName in~ ("EVENT.dll","SPrintDialog.exe")
+        and FolderPath matches regex @"(?i)\\Users\\Public\\Libraries\\Dialogui(?:\\|$)", "Dialogui staging",
+    FileName in~ ("EVENT.dll","u2ec.dll","UsbConfig.exe")
+        and FolderPath matches regex @"(?i)\\ProgramData\\Intel(?:_|\\_)(?:\\|$)", "Intel-like staging",
+    FileName in~ ("wsc.dll","AvastAuth.dat","AvastSvc.exe")
+        and FolderPath matches regex @"(?i)\\ProgramData\\AvastSvcpCP(?:\\|$)", "Avast-like staging",
+    "")
+| where isnotempty(Signal)
+| summarize FirstSeen=min(Timestamp), LastSeen=max(Timestamp), Hits=count(),
+    Writers=make_set(InitiatingProcessFileName, 10),
+    SHA1s=make_set_if(SHA1, isnotempty(SHA1), 10)
+    by DeviceId, DeviceName, ActionType, FileName, FolderPath, Signal
+| extend Priority="Medium"
