@@ -1,0 +1,31 @@
+// Purpose: Find co-located DLL loads by named loaders in campaign locations.
+// Mapping: Reported TEMP.Hex side-loading. Source: DeviceImageLoadEvents with loader path.
+// Tuning: Maintain the exact pair and directory checks. Missing load telemetry is not exculpatory.
+let Lookback = 30d;
+let Directory = (p:string, n:string) {
+    let s = trim_end(@"\\+", tolower(p));
+    iff(s endswith strcat(@"\", tolower(n)),
+        substring(s, 0, strlen(s) - strlen(n) - 1), s)
+};
+DeviceImageLoadEvents
+| where Timestamp >= ago(Lookback)
+| where FileName in~ ("wsc.dll","EVENT.dll","u2ec.dll")
+| where isnotempty(FolderPath) and isnotempty(InitiatingProcessFolderPath)
+| extend DllDir=Directory(FolderPath, FileName),
+         ExeDir=Directory(InitiatingProcessFolderPath, InitiatingProcessFileName)
+| where isnotempty(DllDir) and DllDir == ExeDir
+| extend Signal = case(
+    InitiatingProcessFileName =~ "CEFHelper.exe" and FileName =~ "wsc.dll"
+        and DllDir matches regex @"(?i)\\RECYCLER\.BIN(?:\\|$)", "CEFHelper loaded colocated wsc.dll",
+    InitiatingProcessFileName =~ "SPrintDialog.exe" and FileName =~ "EVENT.dll"
+        and DllDir endswith @"\users\public\libraries\dialogui", "SPrintDialog loaded colocated EVENT.dll",
+    InitiatingProcessFileName =~ "UsbConfig.exe" and FileName =~ "u2ec.dll"
+        and DllDir matches regex @"(?i)\\ProgramData\\Intel(?:_|\\_)$", "UsbConfig loaded colocated u2ec.dll",
+    InitiatingProcessFileName =~ "AvastSvc.exe" and FileName =~ "wsc.dll"
+        and DllDir endswith @"\programdata\avastsvcpcp", "AvastSvc loaded colocated wsc.dll",
+    "")
+| where isnotempty(Signal)
+| summarize FirstSeen=min(Timestamp), LastSeen=max(Timestamp), Loads=count(),
+    LoaderPids=make_set(InitiatingProcessId, 10)
+    by DeviceId, DeviceName, Signal, DllDir, FileName, InitiatingProcessFileName, SHA1, SHA256
+| extend Priority="High"
