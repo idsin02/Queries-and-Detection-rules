@@ -24,4 +24,4 @@
     max(field=@timestamp, as=LastSeen),
     count(as=Hits)
   ])
-| Priority := "medium"
+| Priority := "Medium"
