@@ -1,0 +1,28 @@
+// Purpose: Find reported lure, Recycler shell and masqueraded executable activity.
+// Mapping: TEMP.Hex Windows execution; no CVE. Source: DeviceProcessEvents.
+// Tuning: Keep parent/name or name/path pairs. Validate approved packages and lab replay.
+let Lookback = 30d;
+let Lure = "Removable Disk(57GB).exe"; //check all sus exes
+DeviceProcessEvents
+| where Timestamp >= ago(Lookback)
+| extend Signal = case(
+    FileName =~ Lure and InitiatingProcessFileName =~ "explorer.exe"
+        and FolderPath matches regex @"(?i)^[a-z]:\\", "Explorer launched lure name",
+    FileName =~ "cmd.exe" and ProcessCommandLine matches regex @"(?i)\s/q\s+/c\s+"
+        and ProcessCommandLine matches regex @"(?i)(^|[\\\s""])RECYCLER\.BIN\\(?:1\\)?(?:CEFHelper|explorer)\.exe\b", "Recycler shell command",
+    FileName in~ ("CEFHelper.exe","explorer.exe")
+        and FolderPath matches regex @"(?i)\\RECYCLER\.BIN(?:\\|$)", "Recycler binary execution",
+    FileName =~ "UsbConfig.exe"
+        and FolderPath matches regex @"(?i)\\ProgramData\\Intel(?:_|\\_)(?:\\|$)", "Intel-like UsbConfig execution",
+    FileName =~ "SPrintDialog.exe"
+        and FolderPath matches regex @"(?i)\\Users\\Public\\Libraries\\Dialogui(?:\\|$)", "Public Dialogui execution",
+    FileName =~ "AvastSvc.exe"
+        and FolderPath matches regex @"(?i)\\ProgramData\\(?:AvastSvcpCP|AvastSvcXoF)(?:\\|$)", "Avast-like staging execution",
+    FileName =~ "Acrobat.exe"
+        and FolderPath matches regex @"(?i)\\ProgramData\\AcrobatiVr(?:\\|$)", "Adobe-like staging execution",
+    "")
+| where isnotempty(Signal)
+| summarize FirstSeen=min(Timestamp), LastSeen=max(Timestamp), Hits=count(),
+    Commands=make_set(ProcessCommandLine, 10), SHA1s=make_set_if(SHA1, isnotempty(SHA1), 10)
+    by DeviceId, DeviceName, FileName, FolderPath, InitiatingProcessFileName, Signal
+| extend Priority="Medium"
