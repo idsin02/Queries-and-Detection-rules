@@ -1,0 +1,30 @@
+// Purpose: Find lure or Recycler execution on the same drive after a USB mount.
+// Mapping: Built from described technique, not a sample. Sources: DeviceEvents + DeviceProcessEvents.
+// Tuning: Exclude clearly virtual products only; verify drive reassignment/unmounts manually.
+// Keep MountWindow short. This is endpoint + drive correlation, not file provenance.
+let Lookback = 30d;
+let MountWindow = 30m;
+let Mounts =
+    DeviceEvents
+    | where Timestamp >= ago(Lookback + MountWindow) and ActionType == "UsbDriveMounted"
+    | extend Details=parse_json(AdditionalFields)
+    | extend Drive=toupper(extract(@"(?i)^([a-z])(?::\\?)?$", 1, tostring(Details.DriveLetter))),
+             Product=tostring(Details.ProductName)
+    | where isnotempty(Drive) and Product !contains "Virtual"
+    | project DeviceId, Drive, MountTime=Timestamp, Product;
+DeviceProcessEvents
+| where Timestamp >= ago(Lookback)
+| where (FileName =~ "Removable Disk(57GB).exe" and InitiatingProcessFileName =~ "explorer.exe")
+    or (FileName in~ ("CEFHelper.exe","explorer.exe")
+        and FolderPath matches regex @"(?i)\\RECYCLER\.BIN(?:\\|$)")
+| extend Drive=toupper(extract(@"(?i)^([a-z]):\\", 1, FolderPath))
+| where isnotempty(Drive)
+| project DeviceId, DeviceName, Drive, ExecTime=Timestamp, FileName, FolderPath, ProcessId, ReportId
+| join kind=inner Mounts on DeviceId, Drive
+| where ExecTime >= MountTime and ExecTime <= MountTime + MountWindow
+| summarize arg_max(MountTime, Product)
+    by DeviceId, DeviceName, Drive, ExecTime, FileName, FolderPath, ProcessId, ReportId
+| summarize FirstSeen=min(ExecTime), LastSeen=max(ExecTime), Hits=count(),
+    LatestMatchedMount=max(MountTime), Products=make_set(Product, 10)
+    by DeviceId, DeviceName, Drive, FileName, FolderPath
+| extend Signal="Candidate execution after same-drive USB mount", Priority="Hunting"
