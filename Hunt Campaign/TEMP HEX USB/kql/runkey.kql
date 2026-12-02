@@ -1,0 +1,17 @@
+// Purpose: Find writes to the exact reported Run value.
+// Mapping: TEMP.Hex Run-key persistence. Source: DeviceRegistryEvents with split key/value fields.
+// Tuning: Preserve the exact value name. Inspect writer and data; a write does not prove execution.
+let Lookback = 30d;
+let ValueName = "AvastSvcpCP";
+DeviceRegistryEvents
+| where Timestamp >= ago(Lookback)
+| where ActionType == "RegistryValueSet" and RegistryValueName =~ ValueName
+| where RegistryKey matches regex
+    @"(?i)^(?:HKEY_CURRENT_USER|HKCU|(?:HKEY_USERS|HKU)\\[^\\]+)\\Software\\Microsoft\\Windows\\CurrentVersion\\Run$"
+    or RegistryKey matches regex
+    @"(?i)^(?:HKEY_LOCAL_MACHINE|HKLM)\\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Run$"
+| summarize FirstSeen=min(Timestamp), LastSeen=max(Timestamp), Hits=count(),
+    PreviousData=make_set(PreviousRegistryValueData, 10),
+    WriterCommands=make_set(InitiatingProcessCommandLine, 10)
+    by DeviceId, DeviceName, RegistryKey, RegistryValueName, RegistryValueData, InitiatingProcessFileName
+| extend Signal="Campaign-named Run value set", Priority="High"
