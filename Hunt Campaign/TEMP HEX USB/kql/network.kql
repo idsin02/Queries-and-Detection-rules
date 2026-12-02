@@ -1,0 +1,20 @@
+// Purpose: Find the reported destination and prioritize the specific process/path/port combination.
+// Mapping: Reported TEMP.Hex campaign network activity. Source: DeviceNetworkEvents.
+// Tuning: Destination-only is hunt only. Review ActionType and the actual process instance.
+let Lookback = 30d;
+let KnownIP = "103.15.29.17";
+let KnownDomain = "asiacloudserver.com";
+DeviceNetworkEvents
+| where Timestamp >= ago(Lookback)
+| extend Host = tolower(trim_end(@"\.+", iff(RemoteUrl contains "://",
+    tostring(parse_url(RemoteUrl).Host), extract(@"^([^/:?]+)", 1, RemoteUrl))))
+| where RemoteIP == KnownIP or Host == KnownDomain
+| extend ContextMatch = InitiatingProcessFileName =~ "SPrintDialog.exe"
+    and InitiatingProcessFolderPath matches regex @"(?i)\\Users\\Public\\Libraries\\Dialogui(?:\\|$)"
+    and RemotePort == 443
+| extend Signal=iff(ContextMatch, "Destination plus staged process and port", "Destination IOC only"),
+         Priority=iff(ContextMatch, "Medium", "Hunting")
+| summarize FirstSeen=min(Timestamp), LastSeen=max(Timestamp), Hits=count(),
+    ProcessIds=make_set(InitiatingProcessId, 20), URLs=make_set(RemoteUrl, 10)
+    by DeviceId, DeviceName, ActionType, RemoteIP, Host, RemotePort,
+       InitiatingProcessFileName, InitiatingProcessFolderPath, Signal, Priority
