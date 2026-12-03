@@ -21,3 +21,30 @@ detection:
 falsepositives:
   - Authorized execution of a matching package or replay fixture
 level: high
+
+#----------------------------------------------------------------------------------------
+
+# Purpose: Prioritize same-host Dialogui staging followed by a named image load.
+# Mapping: Built from described technique, not a sample. The time window is analyst-selected.
+# Source: The two named base rules; requires ordered temporal correlation support.
+
+title: TEMP.Hex Dialogui EVENT DLL Staging Then Load
+name: temphex_dialogui_staging_then_load
+description: Correlates reported-path file creation and subsequent image load on one host.
+author: Dhruv Singh
+date: 2026-12-02
+tags:
+  - attack.defense_evasion
+  - attack.t1574.001
+correlation:
+  type: temporal_ordered
+  rules:
+    - temphex_dialogui_event_dll_staging
+    - temphex_dialogui_event_dll_load
+  group-by:
+    - Computer
+  timespan: 30m
+falsepositives:
+  - Authorized package replay producing both events on the same host
+level: high
+
