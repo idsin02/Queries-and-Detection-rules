@@ -1,0 +1,35 @@
+# Purpose: Match setting the reported Run value.
+# Mapping: TEMP.Hex registry persistence.
+# Source: Windows registry_set with key plus value in TargetObject.
+# Validate native/alias hive mapping and value data in the target pipeline.
+
+title: TEMP.Hex AvastSvcpCP Run Value Set
+name: temphex_avastsvcpCP_run_value_set
+description: Detects a registry set event for the reported AvastSvcpCP Run value.
+author: Dhruv Singh
+date: 2026-12-02
+tags:
+  - attack.persistence
+  - attack.t1547.001
+logsource:
+  category: registry_set
+  product: windows
+detection:
+  selection_user_hive:
+    TargetObject|startswith:
+      - 'HKU\'
+      - 'HKEY_USERS\'
+      - 'HKCU\'
+      - 'HKEY_CURRENT_USER\'
+      - '\REGISTRY\USER\'
+  selection_user_suffix:
+    TargetObject|endswith: '\Software\Microsoft\Windows\CurrentVersion\Run\AvastSvcpCP'
+  selection_machine:
+    TargetObject:
+      - 'HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run\AvastSvcpCP'
+      - 'HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run\AvastSvcpCP'
+      - '\REGISTRY\MACHINE\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run\AvastSvcpCP'
+  condition: (selection_user_hive and selection_user_suffix) or selection_machine
+falsepositives:
+  - Authorized registry replay or an approved package using the exact value name
+level: high
