@@ -1,0 +1,38 @@
+
+# Purpose: Find cmd.exe referencing a reported Recycler executable.
+# Mapping: TEMP.Hex shell execution, not a CVE.
+# Source: Windows process creation with command lines.
+# Tuning: Require the path and shell switches; validate lab or detection-replay matches.
+
+title: TEMP.Hex Recycler Shell Execution
+name: temphex_recycler_shell_execution
+description: Detects cmd.exe with quiet execution switches referencing a reported Recycler executable path.
+author: Dhruv Singh
+date: 2026-12-02
+tags:
+  - attack.execution
+  - attack.t1059.003
+
+logsource:
+  category: process_creation
+  product: windows
+
+detection:
+  selection_image:
+    Image|endswith: '\cmd.exe'
+
+  selection_switches:
+    CommandLine|contains: ' /q /c '
+
+  selection_path:
+    CommandLine|contains:
+      - 'RECYCLER.BIN\1\CEFHelper.exe'
+      - 'RECYCLER.BIN\CEFHelper.exe'
+      - 'RECYCLER.BIN\explorer.exe'
+
+  condition: selection_image and selection_switches and selection_path
+
+falsepositives:
+  - Authorized detection replay or forensic testing using the campaign paths
+
+level: medium
