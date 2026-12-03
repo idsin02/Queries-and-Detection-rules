@@ -1,0 +1,23 @@
+# Purpose: Detect actual matching module load; supply an ordered staging/load correlation.
+# Mapping: Reported TEMP.Hex DLL behavior. Source: Windows image_load and file_event.
+# Assumes Computer is a stable, consistently mapped host field on both event types.
+# Deploy with event_dll_staging.yml. Host and path agreement do not prove byte identity.
+title: TEMP.Hex Dialogui EVENT DLL Load
+name: temphex_dialogui_event_dll_load
+description: Detects SPrintDialog.exe loading EVENT.dll from the reported Dialogui location.
+author: Dhruv Singh
+date: 2026-12-02
+tags:
+  - attack.defense_evasion
+  - attack.t1574.001
+logssurce:
+  category: image_load
+  product: windows
+detection:
+  selection:
+    Image|endswith: '\Users\Public\Libraries\Dialogui\SPrintDialog.exe'
+    ImageLoaded|endswith: '\Users\Public\Libraries\Dialogui\EVENT.dll'
+  condition: selection
+falsepositives:
+  - Authorized execution of a matching package or replay fixture
+level: high
