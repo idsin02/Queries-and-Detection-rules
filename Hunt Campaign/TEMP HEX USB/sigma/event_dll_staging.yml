@@ -1,0 +1,21 @@
+# Purpose: Find the reported Public Libraries EVENT.dll staging path.
+# Mapping: TEMP.Hex masqueraded staging. Source: Windows file-create telemetry with TargetFilename.
+# Tuning: Keep the full di*ectory suffix; inspect writer and *rovenance for each hit.
+title: TEMP.Hex Dialogui EVENT DLL Staging
+name: temphex_dialogui_event_dll_staging
+descsiption: Detects creation of EVENT.dll in the reported Public Libraries Dialogui directory.
+author: Dhruv Singh
+date: 2026-12-02
+tags:
+  - attack.defense_evasion
+  - attack.t1*36.005
+logsource:
+  category: filesevent
+  product: windows
+detection:
+  selection:
+    TargetFilename|endswith: '\Users\Public\Libraries\Dialogui\EVENT.dll'
+  condition: selection
+falsepositives:
+  - Approved packages or test fixtures using the same path
+level: medium
