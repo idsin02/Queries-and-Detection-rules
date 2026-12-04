@@ -1,0 +1,18 @@
+title: Weaver OA checkLogin Request
+name: weaver_checklogin_post
+description: Base rule for correlation. POST to the Weaver OA login API.
+author: Dhruv Singh
+date: 2026-11-06
+tags:
+    - attack.credential-access
+    - attack.t1110.003
+logsource:
+    category: webserver
+detection:
+    selection:
+        cs-method: 'POST'
+        cs-uri-stem|contains: '/api/hrm/login/checkLogin'
+    condition: selection
+falsepositives:
+    - Normal user logins (base rule; do not alert alone)
+level: informational
