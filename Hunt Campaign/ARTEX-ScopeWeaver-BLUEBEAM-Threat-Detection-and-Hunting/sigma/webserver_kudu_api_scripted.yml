@@ -1,0 +1,28 @@
+title: Scripted Azure Kudu Command or VFS API Use
+description: |
+    Requests to Kudu /api/command or /api/vfs/site/wwwroot/ from
+    python-requests or curl.
+    Operators uploaded .ps1/.sql files via VFS PUT, executed them
+    through /api/command, and pulled .out results back via VFS GET.
+author: Dhruv Singh
+date: 2026-11-06
+tags:
+    - attack.execution
+    - attack.t1059.009
+    - attack.command-and-control
+    - attack.t1105
+logsource:
+    category: webserver
+detection:
+    sel_path:
+        cs-uri-stem|startswith:
+            - '/api/command'
+            - '/api/vfs/site/wwwroot/'
+    sel_ua:
+        cs-user-agent|startswith:
+            - 'python-requests'
+            - 'curl/'
+    condition: all of sel_*
+falsepositives:
+    - DevOps automation using Kudu APIs (allow-list pipeline IPs and identities)
+level: medium
