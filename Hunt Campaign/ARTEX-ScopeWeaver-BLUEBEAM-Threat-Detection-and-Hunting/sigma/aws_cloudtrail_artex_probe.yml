@@ -1,0 +1,31 @@
+title: ARTEX-Style AWS CodeDeploy Probe Archive or Reported AMI Launch
+description: |
+    CreateDeployment referencing ARTEX-style probe archives
+    (deploy_probe_/recon_probe_/recon2_probe_ + hex),
+    or RunInstances using AMIs reported in ARTEX-driven cloud activity.
+author: Dhruv Singh
+date: 2026-11-06
+tags:
+    - attack.execution
+    - attack.t1651
+    - attack.t1072
+    - attack.defense-evasion
+    - attack.t1578.002
+logsource:
+    product: aws
+    service: cloudtrail
+detection:
+    sel_codedeploy:
+        eventSource: 'codedeploy.amazonaws.com'
+        eventName: 'CreateDeployment'
+        requestParameters|re: '(?i)(deploy|recon2?)_probe_[0-9a-f]{8,10}\.zip'
+    sel_ami:
+        eventName: 'RunInstances'
+        requestParameters|contains:
+            - 'ami-0661cce2d6259c605'
+            - 'ami-0b2c9d1f3edcfd709'
+    condition: 1 of sel_*
+falsepositives:
+    - Internal deployment naming that coincidentally matches the probe pattern
+    - Reported AMIs may be public images reused legitimately in that region
+level: high
