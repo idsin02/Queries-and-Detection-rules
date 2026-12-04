@@ -1,0 +1,42 @@
+title: Kerberos TGT Request for Unknown Principal
+name: kerberos_tgt_unknown_principal
+description: |
+    Base rule for correlation. Event 4768 with status 0x6
+    (KDC_ERR_C_PRINCIPAL_UNKNOWN).
+author: Dhruv Singh
+date: 2026-11-06
+tags:
+    - attack.discovery
+    - attack.t1087.002
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: 4768
+        Status: '0x6'
+    condition: selection
+falsepositives:
+    - Stale accounts referenced in service configurations
+level: informational
+#-----------------------------------------------------------
+title: Kerberos Username Enumeration Burst
+description: |
+    Many 0x6 TGT failures from one source in a short window,
+    consistent with automated username enumeration.
+    Observed probing infrastructure-style principals such as 'esxi'.
+author: Dhruv Singh
+date: 2026-11-06
+correlation:
+    type: event_count
+    rules:
+        - kerberos_tgt_unknown_principal
+    group-by:
+        - IpAddress
+    timespan: 5m
+    condition:
+        gte: 20
+falsepositives:
+    - Vulnerability scanners
+    - Misconfigured applications cycling through usernames
+level: medium
