@@ -73,16 +73,16 @@ privilege escalation (PrintSpoofer renamed `msp.out`, JayPotato `start.exe`,
 | Layer | Signal | File(s) | Fidelity |
 |---|---|---|---|
 | Exposure | TVM CVE mapping | 00_* | Hunting |
-| Execution | Web/DB service → shell or LOLBin | 01_*, sigma/01 | High (sqlservr) / Medium |
-| Campaign marker | `artex` strings, intent-ID file names, beacon strings | 02_*, sigma/02, yara/b | High |
-| Exfil | Scripted POSTs to ntfy.sh / webhook.site | 03_*, sigma/03 | Medium / Hunting |
-| IOC sweep | IPs, hashes | 04_*, yara/a, iocs/ | High (staging/C2) / Hunting (VPN egress) |
-| Persistence | Script files written by DB engines or web processes into media/upload paths | 05_*, yara/c | High (mysqld → .jsp) / Medium |
-| Campaign marker | BLUEBEAM hex-boundary command wrapper | 06_*, sigma/06, yara/b | High |
-| Privilege escalation | Potato command lines, service account → SYSTEM, CVE-2026-31431 PoC | 07_*, sigma/07 | High / Medium |
-| Edge / server logs | Weaver endpoints, webshell parameters, Kudu API, probes, zh-CN header | 08_*, sigma/08a-c | High / Medium |
-| Cloud | ListKeys, SecretGet, scoped credential drop, EC2 DryRun, CodeDeploy probes | 09_*, sigma/09 | High (literals) / Hunting |
-| Post-exploitation | Kerberos 0x6 bursts, 4798 by SQL service, SMB sweep, AD recon tools | 10_*, sigma/10 | Medium / Hunting |
+| Execution | Web/DB service → shell or LOLBin | *, sigma/ | High (sqlservr) / Medium |
+| Campaign marker | `artex` strings, intent-ID file names, beacon strings | *, sigma/, yara/b | High |
+| Exfil | Scripted POSTs to ntfy.sh / webhook.site | *, sigma/ | Medium / Hunting |
+| IOC sweep | IPs, hashes | *, yara/a, iocs/ | High (staging/C2) / Hunting (VPN egress) |
+| Persistence | Script files written by DB engines or web processes into media/upload paths | *, yara/c | High (mysqld → .jsp) / Medium |
+| Campaign marker | BLUEBEAM hex-boundary command wrapper | *, sigma/, yara/b | High |
+| Privilege escalation | Potato command lines, service account → SYSTEM, CVE-2026-31431 PoC | *, sigma/ | High / Medium |
+| Edge / server logs | Weaver endpoints, webshell parameters, Kudu API, probes, zh-CN header | *, sigma/ | High / Medium |
+| Cloud | ListKeys, SecretGet, scoped credential drop, EC2 DryRun, CodeDeploy probes | *, sigma/ | High (literals) / Hunting |
+| Post-exploitation | Kerberos 0x6 bursts, 4798 by SQL service, SMB sweep, AD recon tools | *, sigma/ | Medium / Hunting |
  
 ## 5. Triage checklist
 1. Rebuild the process tree. Note the parent (`w3wp`, `sqlservr`, `lsphp`, `java`, `mysqld`) and the
