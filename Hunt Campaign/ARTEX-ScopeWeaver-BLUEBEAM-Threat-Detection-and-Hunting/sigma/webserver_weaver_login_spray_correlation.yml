@@ -16,3 +16,22 @@ detection:
 falsepositives:
     - Normal user logins (base rule; do not alert alone)
 level: informational
+#--------------------------------------------------------------------------
+title: Weaver OA Password Spray Burst
+description: |
+    Threshold on Weaver OA checkLogin POSTs from a single source. Spraying this endpoint preceded
+    authenticated SQL abuse and webshell placement in ARTEX-driven intrusions.
+author: Dhruv Singh
+date: 2026-11-06
+correlation:
+    type: event_count
+    rules:
+        - weaver_checklogin_post
+    group-by:
+        - c-ip
+    timespan: 10m
+    condition:
+        gte: 20
+falsepositives:
+    - Shared NAT or proxy egress for many users; raise the threshold or group by c-ip + user
+level: medium
